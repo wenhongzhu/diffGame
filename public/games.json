@@ -1,0 +1,28 @@
+[
+  {
+    "id": "diff",
+    "icon": "◎",
+    "name": "Diff Party",
+    "category": "Observation",
+    "description": "Compare two scenes and circle the little things that changed. Each discovery earns a point.",
+    "players": "1–20 players"
+  },
+  {
+    "id": "sketch",
+    "icon": "✎",
+    "name": "Sketch Club",
+    "category": "Drawing & guessing",
+    "description": "One friend draws a secret word. Everyone else races to guess it before the next artist takes over.",
+    "players": "2–20 players"
+  },
+  {
+    "id": "blocks",
+    "defaultRounds": 1,
+    "defaultRoundSeconds": 300,
+    "icon": "▦",
+    "name": "Block Relay",
+    "category": "Falling blocks",
+    "description": "Race the clock on your own board. Everyone draws from the same sequence. Send your current piece to a friend once per match.",
+    "players": "1–20 players"
+  }
+]

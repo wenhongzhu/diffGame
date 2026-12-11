@@ -1,1 +1,63 @@
-# diffGame
+# SocialGames
+
+A multiplayer game library for friends and teams. Pick Diff Party, Sketch Club, or Block Relay to host, or join a room using its six-character code.
+
+## Cloudflare deployment (public playtest)
+
+Public game lobby: [SocialGames](https://socialgames.playroom-club.workers.dev/).
+To smoke-test this deployment with two temporary players per game, run
+`npm run test:cloud -- https://socialgames.playroom-club.workers.dev` using Node.js 22.
+
+Use a Workers Free account and Node.js 22. From this directory:
+
+```bash
+npx wrangler@4.173.1 dev --local
+```
+
+Open <http://localhost:8787>. With this server running, use `npm run test:cloud` in another terminal to exercise all three games with two players.
+
+To publish, select your own Free account during authorization, then deploy:
+
+```bash
+npx wrangler@4.173.1 login
+npx wrangler@4.173.1 deploy
+```
+
+If prompted, choose your workers.dev subdomain. Share the HTTPS URL printed by Wrangler. No custom domain, separate database, or always-on server is required. Each room is a SQLite-backed Durable Object using hibernatable WebSockets. Room deadlines use alarms; finished rooms expire after about an hour. Keep the account on Free and monitor both Workers and Durable Objects quotas: exhausted free quotas can interrupt games.
+
+In this version of Block Relay the browser handles movement and gravity. When a piece locks, it sends one batch of timed inputs over the existing socket. The room replays the inputs, calculates the score and synchronizes the standings. Gifts and blinds are separate messages. After a disconnect, unsubmitted moves are not guaranteed to survive.
+
+## Run locally
+
+Requires Node.js 18 or newer:
+
+```bash
+npm start
+```
+
+Open <http://localhost:3000>. Use a second browser window and join with the same room code to test multiplayer.
+
+## Tests
+
+```bash
+npm run check
+npm test
+```
+
+## Game rules and settings
+
+- Rooms support 12 players by default. The host can choose between 2 and 20 players before starting.
+- Diff Party and Sketch Club default to 10 rounds of 30 seconds each. Their round times range from 10 to 120 seconds. Block Relay defaults to one five-minute round.
+- In Diff Party, each difference is worth one point per player. Each player may blind one opponent for five seconds per round.
+- Sketch Club requires at least two players. Each correct guess earns one point per round. The artist rotates when the timer runs out.
+- Settings lock once the game begins.
+- In Block Relay, players share a shuffled sequence of the seven classic pieces and control separate boards with WASD or arrow keys. Down soft-drops and up rotates. Clearing 1, 2, 3 or 4 rows in one placement awards 100, 300, 700 or 1000 points. Scores carry across timed rounds. A full stack ends that player's turn for the round.
+- Blind lasts five seconds, once per round. Gift transfers the falling piece once per player per match. It occupies the recipient's next slot and then their shared sequence resumes. A player with a pending gift cannot receive another until it appears.
+- The host can enter 1–24 rounds at creation or change the count in the lobby. The last round ends with final standings.
+
+## Implementation notes
+
+- The optional standalone Node server (`npm start`) uses only built-in modules. It keeps room state in process memory and uses HTTP actions and Server-Sent Events. It does not use the Cloudflare block-input batching described above.
+- Click validation happens only on the server; answer coordinates are never included in room updates.
+- Diff Party has 24 illustrated pairs with five differences each. Short matches sample the ordered library from easy to expert without repeats.
+- `PORT` changes the server port. `ROUND_MS` overrides the default round duration for Diff Party and Sketch Club.

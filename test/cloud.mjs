@@ -1,0 +1,60 @@
+// Defaults to wrangler dev. Pass a deployed origin to check public multiplayer.
+import assert from 'node:assert/strict';
+const base=new URL(process.argv[2] || 'http://127.0.0.1:8787').origin;
+async function post(path,body) {
+  const res=await fetch(base+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  assert.ok(res.ok,await res.clone().text()); return res.json();
+}
+async function connect(session) {
+  const socket=new WebSocket(base.replace(/^http/,'ws')+'/api/socket?'+new URLSearchParams({
+    roomId:session.room.id,playerToken:session.playerToken
+  }));
+  const tasks=new Map();
+  let seq=0,ready;
+  const first=new Promise(resolve=>ready=resolve);
+  const client={socket,send(action,body={}) {
+    const id=++seq;
+    return new Promise(resolve=>{
+      tasks.set(id,resolve);
+      socket.send(JSON.stringify({id,action,body:{roundId:client.state.roundId,...body}}));
+    });
+  }};
+  socket.onmessage=({data})=>{
+    const packet=JSON.parse(data);
+    if(packet.state){client.state=packet.state; ready();}
+    else {tasks.get(packet.id)(packet);tasks.delete(packet.id);}
+  };
+  await first;
+  return client;
+}
+const timeout=setTimeout(()=>{console.error('Timed out waiting for room');process.exit(1);},30000);
+for(const gameId of ['diff','sketch','blocks']){
+  const host=await post('/api/rooms',{name:'Host',gameId,totalRounds:1});
+  const guest=await post('/api/join',{name:'Guest',roomId:host.room.id});
+  const a=await connect(host), b=await connect(guest);
+  assert.equal((await a.send('settings',{maxPlayers:4,roundSeconds:10})).status,200);
+  assert.equal((await a.send('start')).status,200);
+  const roundId=a.state.roundId;
+  if(gameId==='diff'){
+    assert.equal((await a.send('guess',{x:17,y:24})).body.hit,true);
+  }else if(gameId==='sketch'){
+    assert.ok(a.state.drawing.word);
+    assert.equal((await a.send('stroke',{points:[[0,0],[50,50]]})).status,200);
+    assert.equal((await b.send('word',{roundId,word:a.state.drawing.word})).status,200);
+    assert.ok(!b.state.drawing.word);
+  }else{
+    const piece={serial:1,moves:[[0,'left'],[0,'rotate'],[0,'hardDrop']]};
+    assert.equal((await a.send('piece',piece)).status,200);
+    assert.equal(a.state.board.active.serial,2);
+    assert.equal((await a.send('piece',piece)).status,409);
+    assert.equal((await a.send('gift',{serial:2,targetId:guest.playerId})).status,200);
+    assert.equal((await a.send('blind',{targetId:guest.playerId})).status,200);
+    assert.equal((await b.send('piece',{roundId,serial:1,moves:[[0,'hardDrop']]})).status,200);
+    assert.equal(b.state.board.active.type,b.state.giftEvents[0].type);
+    for(let n=0;n<80 && a.state.status!=='finished';n++) await new Promise(resolve=>setTimeout(resolve,250));
+    assert.equal(a.state.status,'finished');
+  }
+  a.socket.close();b.socket.close();
+  console.log('Passed Worker + Durable Object room:',gameId);
+}
+clearTimeout(timeout);

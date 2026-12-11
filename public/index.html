@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ff7355">
+  <title>SocialGames · The game room</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/club.css">
+</head>
+<body>
+  <div class="grain"></div>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="SocialGames home"><span class="club-logo" aria-hidden="true">✳</span>SocialGames</a>
+    <a class="library-link" href="/">Game library</a>
+    <div class="room-pill hidden" id="roomPill">Room <strong id="roomCode">------</strong><button id="copyRoom" title="Copy room code">Copy</button></div>
+  </header>
+
+  <main>
+    <section id="library" class="library">
+      <div class="club-hero">
+        <div><h1>The game<br><i>room.</i></h1><p>Get your friends or teammates together for a quick game.</p><a href="?join" class="club-link">Join with a room code ↗</a></div>
+        <div class="table-art" aria-hidden="true"><div class="ticket back-ticket"><span>♣</span></div><div class="ticket front-ticket"><span>✳</span></div><div class="die">⚄</div></div>
+      </div>
+      <h2>Pick a game</h2><div class="shelf" id="gameList" aria-live="polite"></div>
+    </section>
+    <section id="landing" class="landing hidden">
+      <div class="hero-copy">
+        <a href="/" class="back-link">← Game library</a>
+        <h1 id="entryTitle"></h1><p id="entryDescription"></p>
+      </div>
+      <div class="entry-card">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="create">Create room</button>
+          <button class="tab" data-tab="join">Join room</button>
+        </div>
+        <form id="entryForm">
+          <label>Your nickname<input id="nameInput" maxlength="16" autocomplete="nickname" placeholder="e.g. Eagle Eyes" required></label>
+          <label id="createRoundsField">Number of rounds (1–24)<input id="createRounds" type="number" min="1" max="24" step="1" value="10" required></label>
+          <label id="roomField" class="hidden">Room code<input id="roomInput" maxlength="6" autocomplete="off" placeholder="6-character code"></label>
+          <button class="primary" type="submit"><span id="submitText">Create a new room</span><span>→</span></button>
+          <p class="form-error" id="formError" role="alert"></p>
+        </form>
+      </div>
+    </section>
+
+    <section id="lobby" class="lobby hidden">
+      <div class="lobby-card lobby-wide">
+        <div class="orbit">👀<span class="orbit-dot dot-a"></span><span class="orbit-dot dot-b"></span></div>
+        <div class="eyebrow" id="lobbyTitle"></div>
+        <h2>Get the room ready</h2>
+        <p>Share the code, choose the rules, and start when everyone is here.</p>
+        <div class="lobby-columns">
+          <div class="invite-panel">
+            <span class="section-kicker">INVITE CODE</span>
+            <div class="big-code" id="bigCode">------</div>
+            <button class="outline" id="copyInvite">Copy invitation</button>
+          </div>
+          <form class="room-config" id="settingsForm">
+            <div class="config-heading"><div><span class="section-kicker">ROOM SETTINGS</span><h3>Choose your rules</h3></div><span class="host-badge">Host only</span></div>
+            <label>Maximum players <span id="maxPlayersValue">12</span>
+              <input id="maxPlayersInput" type="range" min="2" max="20" value="12">
+            </label>
+            <label>Time per round
+              <select id="roundTimeInput">
+                <option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30" selected>30 seconds</option>
+                <option value="45">45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="120">120 seconds</option>
+              </select>
+            </label>
+            <label>Number of rounds (1–24)<input id="roomRounds" type="number" min="1" max="24" step="1" value="10" required></label>
+            <button class="save-settings host-only" type="submit">Save settings</button>
+          </form>
+        </div>
+        <div class="player-chips" id="lobbyPlayers"></div>
+        <button class="primary host-only" id="startButton">Start game <span>→</span></button>
+        <p class="guest-only hidden waiting-note">The host is setting up the game…</p>
+      </div>
+    </section>
+
+    <section id="results" class="lobby hidden"><div class="lobby-card">
+      <div class="eyebrow" id="matchSummary"></div><h2>Final standings</h2>
+      <ol id="finalScores"></ol><a class="outline" href="/">Back to game library</a>
+    </div></section>
+    <section id="blocks" class="game hidden">
+      <div class="game-head"><div><div class="eyebrow" id="blockRound"></div><h2>Block Relay</h2></div><strong class="timer" id="blockClock"></strong></div>
+      <div class="relay-layout">
+        <div class="relay-stage">
+          <div class="relay-well"><canvas id="blockCanvas" width="260" height="520" aria-label="Your falling-block board"></canvas><strong id="wellNotice" hidden></strong></div>
+          <div class="relay-stats"><small>Your score</small><strong id="blockScore"></strong><small>Lines cleared</small><strong id="blockLines"></strong><small id="nextLabel">Next piece</small><canvas width="100" height="55" id="nextBlock" aria-label="Upcoming piece"></canvas></div>
+          <div id="blockControls"><button data-move="left" aria-label="Move left">←</button><button data-move="rotate" aria-label="Rotate clockwise">↻</button><button data-move="down" aria-label="Soft drop">↓</button><button data-move="right" aria-label="Move right">→</button></div>
+          <p class="relay-keys">Move with A / D or ← / →. Rotate with W or ↑. Hold S or ↓ to fall faster. Press Space to drop and lock instantly.</p>
+        </div>
+        <aside class="scoreboard"><h3>Live standings</h3><div id="relayRanks"></div>
+          <p class="relay-help">Blind hides an opponent’s board for 5s once per round. Gift sends your current piece into their next slot once per match.</p>
+          <h3>Activity</h3><div id="relayFeed"></div>
+          <details><summary>Scoring</summary><p>Clear 1, 2, 3 or 4 lines at once for 100, 300, 700 or 1000 points.</p></details>
+        </aside>
+      </div>
+    </section>
+    <section id="sketch" class="game hidden">
+      <div class="game-head"><div><div class="eyebrow" id="sketchRound"></div><h2>Sketch Club</h2></div><strong id="sketchTimer"></strong></div>
+      <div class="sketch-layout"><div class="pad"><h3 id="artistHint"></h3><canvas id="canvas" width="800" height="500" aria-label="Shared drawing board"></canvas>
+      <form id="guessWord"><label>Your guess<input id="wordInput" maxlength="40" required autocomplete="off"></label><button class="primary">Guess</button></form></div>
+      <aside class="scoreboard"><h3>Standings</h3><div id="sketchScores"></div><h3>Recent guesses</h3><div id="guesses" aria-live="polite"></div></aside></div>
+    </section>
+    <section id="game" class="game hidden">
+      <div class="game-head">
+        <div><div class="eyebrow">ROUND <span id="roundNumber">1</span></div><h2 id="levelTitle">Afternoon Park</h2></div>
+        <div class="timer" id="timer"><span id="timerText">00:30</span><div class="timer-track"><i id="timerBar"></i></div></div>
+      </div>
+      <div class="game-layout">
+        <div class="boards" id="boards">
+          <div class="board-card"><div class="board-label">Original</div><div class="art" id="leftArt"></div></div>
+          <div class="board-card interactive"><div class="board-label accent">Spot it</div><div class="art" id="rightArt" aria-label="Click the differences in the right image"></div><div id="markers"></div></div>
+          <div class="blind-overlay hidden" id="blindOverlay" role="alert" aria-live="assertive"><div class="blind-face">🙈</div><strong>YOU'VE BEEN BLINDED!</strong><span>Images return in <b id="blindCountdown">5</b>s</span></div>
+        </div>
+        <aside class="scoreboard">
+          <div class="score-title"><span>Live standings</span><small><b id="onlineCount">0</b> online</small></div>
+          <div id="scores" class="scores"></div>
+          <div class="blind-feed"><div class="feed-title">Blind activity</div><div id="blindEvents" class="blind-events"><p>No blinds yet. Stay alert.</p></div></div>
+          <div class="hint"><span>💡</span><p>Click differences in the right image. Your exact finds stay hidden from everyone else.</p></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/sketch.js"></script>
+  <script src="/block-engine.js"></script>
+  <script src="/cloud-client.js"></script>
+  <script src="/app.js"></script>
+  <script src="/relay.js"></script>
+</body>
+</html>
