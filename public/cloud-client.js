@@ -87,5 +87,6 @@ setInterval(()=>{
     localPiece.paint();
   }
   else if (r.gameId==='sketch') $('#sketchTimer').textContent=Math.max(0,Math.ceil((r.roundEndsAt-Date.now())/1000))+'s';
+  else if (r.gameId==='sweets') sweetClock(r);
   else renderDiffClock(r);
 },150);

@@ -28,11 +28,15 @@ async function connect(session) {
   return client;
 }
 const timeout=setTimeout(()=>{console.error('Timed out waiting for room');process.exit(1);},30000);
-for(const gameId of ['diff','sketch','blocks']){
+for(const gameId of ['diff','sketch','sweets','blocks']){
   const host=await post('/api/rooms',{name:'Host',gameId,totalRounds:1});
   const guest=await post('/api/join',{name:'Guest',roomId:host.room.id});
   const a=await connect(host), b=await connect(guest);
-  assert.equal((await a.send('settings',{maxPlayers:4,roundSeconds:10})).status,200);
+  if(gameId==='sweets') {
+    assert.equal(host.room.roundDuration,300000);
+    assert.equal(host.room.theme,'candy');
+  }
+  assert.equal((await a.send('settings',{maxPlayers:4,roundSeconds:10,...(gameId==='sweets' && {theme:'fruit'})})).status,200);
   assert.equal((await a.send('start')).status,200);
   const roundId=a.state.roundId;
   if(gameId==='diff'){
@@ -42,6 +46,18 @@ for(const gameId of ['diff','sketch','blocks']){
     assert.equal((await a.send('stroke',{points:[[0,0],[50,50]]})).status,200);
     assert.equal((await b.send('word',{roundId,word:a.state.drawing.word})).status,200);
     assert.ok(!b.state.drawing.word);
+  }else if(gameId==='sweets'){
+    // Synchronize the guest via a reply on its own socket before reading its board.
+    assert.equal((await b.send('tiles',{roundId,kind:'bomb',revision:-1,at:0})).status,409);
+    assert.equal(b.state.theme,'fruit');
+    assert.deepEqual(a.state.sweetBoard,b.state.sweetBoard);
+    const move={roundId,revision:0,kind:'bomb',at:a.state.sweetBoard.cells.indexOf(6)};
+    assert.equal((await a.send('tiles',move)).status,200);
+    assert.equal((await a.send('tiles',move)).status,409);
+    assert.equal((await b.send('tiles',move)).status,200);
+    assert.deepEqual(a.state.sweetBoard,b.state.sweetBoard);
+    assert.equal(b.state.players[0].score,b.state.players[1].score);
+    assert.ok(b.state.players[0].score>0);
   }else{
     const piece={serial:1,moves:[[0,'left'],[0,'rotate'],[0,'hardDrop']]};
     assert.equal((await a.send('piece',piece)).status,200);

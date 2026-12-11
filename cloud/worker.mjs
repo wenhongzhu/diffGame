@@ -4,7 +4,7 @@ import engine from '../blocks.js';
 
 const codePattern = /^[A-F0-9]{6}$/;
 const error = (message, status) => Response.json({error:message}, {status});
-const actions = new Set(['start','settings','guess','blind','gift','word','stroke','piece']);
+const actions = new Set(['start','settings','guess','blind','gift','word','stroke','piece','tiles']);
 const inputs = new Set(['left','right','rotate','down','hardDrop']);
 const hour = 3600000;
 

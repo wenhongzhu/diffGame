@@ -69,7 +69,7 @@ async function api(req, res, url) {
       return sendJson(res, result.status, result.body);
     }
 
-    const match = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]+)\/(start|settings|guess|blind|stroke|word|move|gift)$/);
+    const match = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]+)\/(start|settings|guess|blind|stroke|word|move|gift|tiles)$/);
     if (req.method === 'POST' && match) {
       const body = await readJson(req); const { room, player } = getContext(match[1], body.playerToken);
       if (!room || !player) return sendJson(res, 404, { error: 'Room or player not found' });

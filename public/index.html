@@ -7,6 +7,7 @@
   <title>SocialGames · The game room</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/club.css">
+  <link rel="stylesheet" href="/sweets.css">
 </head>
 <body>
   <div class="grain"></div>
@@ -68,6 +69,9 @@
               </select>
             </label>
             <label>Number of rounds (1–24)<input id="roomRounds" type="number" min="1" max="24" step="1" value="10" required></label>
+            <label id="sweetThemeField" class="hidden">Tile collection
+              <select id="sweetTheme"><option value="candy">Candy counter</option><option value="fruit">Fruit stand</option></select>
+            </label>
             <button class="save-settings host-only" type="submit">Save settings</button>
           </form>
         </div>
@@ -81,6 +85,22 @@
       <div class="eyebrow" id="matchSummary"></div><h2>Final standings</h2>
       <ol id="finalScores"></ol><a class="outline" href="/">Back to game library</a>
     </div></section>
+    <section id="sweets" class="game hidden">
+      <div class="game-head"><div><div class="eyebrow" id="sweetRound"></div><h2>Sweet Swap</h2></div><strong class="timer" id="sweetClock"></strong></div>
+      <div class="relay-layout">
+        <div class="sweet-stage">
+          <div class="sweet-counter"><strong id="sweetCollection"></strong><span>Your score <b id="sweetScore">0</b></span></div>
+          <div id="sweetGrid" role="group" aria-label="Your match-three board"></div>
+          <div id="sweetPicker" class="hidden"><strong>Turn this wildcard into…</strong><div id="sweetChoices"></div><button id="sweetCancel">Cancel</button></div>
+          <p id="sweetNote" role="status"></p>
+        </div>
+        <aside class="scoreboard"><h3>Live standings</h3><div id="sweetRanks"></div>
+          <h3>How to play</h3><p>Tap two neighbors to make a horizontal or vertical line. A swap with no match stays put.</p>
+          <p>Match 3 for 3 points, 4 for 6, or 5 for 9. Each extra tile adds 3. Falling tiles can score again.</p>
+          <p>💣 clears its surrounding tiles for 1 point each. Tap <b>?</b> to choose any ordinary tile.</p>
+        </aside>
+      </div>
+    </section>
     <section id="blocks" class="game hidden">
       <div class="game-head"><div><div class="eyebrow" id="blockRound"></div><h2>Block Relay</h2></div><strong class="timer" id="blockClock"></strong></div>
       <div class="relay-layout">
@@ -129,5 +149,6 @@
   <script src="/cloud-client.js"></script>
   <script src="/app.js"></script>
   <script src="/relay.js"></script>
+  <script src="/sweets.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # SocialGames
 
-A multiplayer game library for friends and teams. Pick Diff Party, Sketch Club, or Block Relay to host, or join a room using its six-character code.
+A multiplayer game library for friends and teams. Pick Diff Party, Sketch Club, Block Relay, or Sweet Swap to host, or join a room using its six-character code.
 
 ## Cloudflare deployment (public playtest)
 
@@ -14,7 +14,7 @@ Use a Workers Free account and Node.js 22. From this directory:
 npx wrangler@4.173.1 dev --local
 ```
 
-Open <http://localhost:8787>. With this server running, use `npm run test:cloud` in another terminal to exercise all three games with two players.
+Open <http://localhost:8787>. With this server running, use `npm run test:cloud` in another terminal to exercise all four games with two players.
 
 To publish, select your own Free account during authorization, then deploy:
 
@@ -51,6 +51,8 @@ npm test
 - In Diff Party, each difference is worth one point per player. Each player may blind one opponent for five seconds per round.
 - Sketch Club requires at least two players. Each correct guess earns one point per round. The artist rotates when the timer runs out.
 - Settings lock once the game begins.
+- Sweet Swap defaults to one five-minute round. The host chooses Candy or Fruit before play. Everyone receives the same 8×8 starting board and refill sequence, but plays independently. Swap adjacent ordinary tiles to make lines of three or more; unsuccessful swaps leave the board unchanged. A line of length N earns 3 × (N − 2) points. Crossing lines score separately, shared tiles disappear once, and gravity can trigger more scoring waves.
+- Tap a bomb to clear its 3×3 neighborhood (one point per surrounding tile, no points for the bomb). Tap a wildcard (?) and pick any ordinary type; it stays that type even if it does not immediately score. A dead board receives a rescue bomb without consuming a refill.
 - In Block Relay, players share a shuffled sequence of the seven classic pieces and control separate boards with WASD or arrow keys. Down soft-drops and up rotates. Clearing 1, 2, 3 or 4 rows in one placement awards 100, 300, 700 or 1000 points. Scores carry across timed rounds. A full stack ends that player's turn for the round.
 - Blind lasts five seconds, once per round. Gift transfers the falling piece once per player per match. It occupies the recipient's next slot and then their shared sequence resumes. A player with a pending gift cannot receive another until it appears.
 - The host can enter 1–24 rounds at creation or change the count in the lobby. The last round ends with final standings.

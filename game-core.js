@@ -6,6 +6,7 @@ const MIN_ROUND_SECONDS = 10;
 const MAX_ROUND_SECONDS = 120;
 const BLIND_MS = 5_000;
 const blocks = require('./blocks');
+const sweets = require('./sweets');
 const games = require('./public/games.json');
 const prompts = ['rainbow', 'bicycle', 'cactus', 'penguin', 'guitar', 'umbrella', 'rocket', 'volcano', 'jellyfish', 'teapot', 'lighthouse', 'snowman'];
 
@@ -31,6 +32,10 @@ function publicRoom(room, viewerId) {
   return {
     id: room.id,
     gameId: room.gameId,
+    ...(room.gameId === 'sweets' && {theme:room.theme}),
+    ...(room.gameId === 'sweets' && room.status === 'playing' && room.players.has(viewerId) && {
+      sweetBoard: {cells:room.players.get(viewerId).sweets.cells, revision:room.players.get(viewerId).sweets.revision}
+    }),
     ...(room.gameId === 'blocks' && room.status === 'playing' && room.players.has(viewerId) && {
       board: blocks.view(room.players.get(viewerId), room.deck), giftEvents:room.giftEvents
     }),
@@ -75,6 +80,10 @@ function nextRound(room) {
     return;
   }
   room.roundNumber += 1;
+  if (room.gameId === 'sweets') {
+    const seed=crypto.randomBytes(4).readUInt32LE();
+    for (const player of room.players.values()) player.sweets=sweets.newBoard(seed);
+  }
   if (room.gameId === 'blocks') {
     room.deck = [];
     room.giftEvents ??= [];
@@ -103,6 +112,7 @@ function createRoom(name, game, totalRounds, roomId, defaultDuration = 30000) {
   const playerId = id(10), playerToken = id(24);
   const room = {
     id: roomId, gameId:game.id, hostId: playerId, status: 'waiting', players: new Map(), clients: new Map(),
+    ...(game.id === 'sweets' && {theme:'candy'}),
     totalRounds, levelIndex: -1, roundNumber: 0, roundId: null, roundEndsAt: null, createdAt: Date.now(),
     maxPlayers: DEFAULT_MAX_PLAYERS, roundDuration: game.defaultRoundSeconds ? game.defaultRoundSeconds * 1000 : defaultDuration, activeBlinds: [], blindEvents: []
   };
@@ -145,11 +155,25 @@ function play(room, player, action, body) {
     }
     const totalRounds = body.totalRounds === undefined ? room.totalRounds : body.totalRounds;
     if (!validRounds(totalRounds)) return reply(400, {error: `Choose 1–${maxRounds} rounds`});
+    if (room.gameId==='sweets' && body.theme!==undefined) {
+      if (!['candy','fruit'].includes(body.theme)) return reply(400,{error:'Choose Candy or Fruit.'});
+      room.theme=body.theme;
+    }
     room.totalRounds = totalRounds;
     room.maxPlayers = maxPlayers; room.roundDuration = roundSeconds * 1000; broadcast(room);
     return reply(200, { ok: true, room: publicRoom(room) });
   }
   if (room.status !== 'playing' || body.roundId !== room.roundId || Date.now() >= room.roundEndsAt) return reply(409, { error: 'This round has already ended' });
+  if (room.gameId==='sweets') {
+    if (action!=='tiles') return reply(400,{error:'Choose a Sweet Swap action.'});
+    const result=sweets.turn(player.sweets,body);
+    if (result.error) return reply(409,{error:result.error});
+    player.sweets=result.board;
+    player.score+=result.points;
+    broadcast(room);
+    return reply(200,{points:result.points,waves:result.waves,rescued:result.rescued,
+      sweetBoard:{cells:result.board.cells,revision:result.board.revision}});
+  }
   if (room.gameId === 'blocks') {
     const board = player.board;
     if (!board.active) return reply(409, {error:'Your stack is full. Wait for the next round.'});

@@ -24,5 +24,15 @@
     "category": "Falling blocks",
     "description": "Race the clock on your own board. Everyone draws from the same sequence. Send your current piece to a friend once per match.",
     "players": "1–20 players"
+  },
+  {
+    "id": "sweets",
+    "defaultRounds": 1,
+    "defaultRoundSeconds": 300,
+    "icon": "🍒",
+    "name": "Sweet Swap",
+    "category": "Match three",
+    "description": "Candy counter or fruit stand? Swap neighbors, pop bombs, and string together cascades on your own board.",
+    "players": "1–20 players"
   }
 ]
