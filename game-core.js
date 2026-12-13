@@ -131,6 +131,20 @@ function joinRoom(room, name) {
   return reply(200, { room: publicRoom(room), playerId, playerToken });
 }
 
+function useBlind(room, player, body) {
+  if (player.blindUsed) return reply(409, { error: 'You have already used Blind this round' });
+  const target = room.players.get(String(body.targetId || ''));
+  if (!target) return reply(404, { error: 'Target player not found' });
+  if (target.id === player.id) return reply(400, { error: 'You cannot blind yourself' });
+  if (room.gameId==='sweets' && !target.online) return reply(409, {error:'Choose an online opponent.'});
+  const now = Date.now();
+  const blind = { id: id(12), actorId: player.id, targetId: target.id, endsAt: now + BLIND_MS };
+  player.blindUsed = true; room.activeBlinds.push(blind);
+  room.blindEvents.unshift({ id: blind.id, actorId: player.id, actorName: player.name, targetId: target.id, targetName: target.name, at: now });
+  room.blindEvents = room.blindEvents.slice(0, 8); broadcast(room);
+  return reply(200, { ok: true, endsAt: blind.endsAt });
+}
+
 function play(room, player, action, body) {
   if (action === 'start') {
     if (room.hostId !== player.id) return reply(403, { error: 'Only the host can start the game' });
@@ -165,7 +179,10 @@ function play(room, player, action, body) {
   }
   if (room.status !== 'playing' || body.roundId !== room.roundId || Date.now() >= room.roundEndsAt) return reply(409, { error: 'This round has already ended' });
   if (room.gameId==='sweets') {
+    if (action==='blind') return useBlind(room,player,body);
     if (action!=='tiles') return reply(400,{error:'Choose a Sweet Swap action.'});
+    if (room.activeBlinds.some(b=>b.targetId===player.id && b.endsAt>Date.now()))
+      return reply(409,{error:'Your board is blinded. Try again when it clears.'});
     const result=sweets.turn(player.sweets,body);
     if (result.error) return reply(409,{error:result.error});
     player.sweets=result.board;
@@ -225,18 +242,7 @@ function play(room, player, action, body) {
     return reply(200, {ok: true});
   }
   if (!['guess', 'blind'].includes(action)) return reply(400, {error: 'Choose a Diff Party action'});
-  if (action === 'blind') {
-    if (player.blindUsed) return reply(409, { error: 'You have already used Blind this round' });
-    const target = room.players.get(String(body.targetId || ''));
-    if (!target) return reply(404, { error: 'Target player not found' });
-    if (target.id === player.id) return reply(400, { error: 'You cannot blind yourself' });
-    const now = Date.now();
-    const blind = { id: id(12), actorId: player.id, targetId: target.id, endsAt: now + BLIND_MS };
-    player.blindUsed = true; room.activeBlinds.push(blind);
-    room.blindEvents.unshift({ id: blind.id, actorId: player.id, actorName: player.name, targetId: target.id, targetName: target.name, at: now });
-    room.blindEvents = room.blindEvents.slice(0, 8); broadcast(room);
-    return reply(200, { ok: true, endsAt: blind.endsAt });
-  }
+  if (action==='blind') return useBlind(room,player,body);
   const x = Number(body.x), y = Number(body.y);
   if (!Number.isFinite(x) || !Number.isFinite(y)) return reply(400, { error: 'Invalid click position' });
   const level = LEVELS[room.levelIndex];

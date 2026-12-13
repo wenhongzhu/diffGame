@@ -3,6 +3,7 @@ const sweetSets = {
   fruit:[['🍒','Cherries'],['🍋','Lemon'],['🍇','Grapes'],['🍉','Watermelon'],['🍊','Orange'],['🍓','Strawberry']]
 };
 let sweetRoundId, sweetSelected=null, sweetWild=null, sweetBusy=false;
+let sweetBlindPending=null;
 const sweetButtons=Array.from({length:64},(_,i)=>{
   const b=document.createElement('button'); b.type='button'; b.dataset.at=i;
   $('#sweetGrid').appendChild(b); return b;
@@ -10,7 +11,55 @@ const sweetButtons=Array.from({length:64},(_,i)=>{
 function sweetClock(room) {
   const s=Math.max(0,Math.ceil((room.roundEndsAt-Date.now())/1000));
   $('#sweetClock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  const end=Math.max(0,...room.activeBlinds.filter(b=>b.targetId===state.playerId).map(b=>b.endsAt));
+  const remaining=Math.ceil((end-Date.now())/1000);
+  const grid=$('#sweetGrid');
+  if (remaining>0) {
+    if (!grid.inert) sweetDeselect();
+    const seconds=$('#sweetBlindTime');
+    if (seconds.textContent!==String(remaining)) seconds.textContent=remaining;
+    const effect=room.activeBlinds.find(b=>b.targetId===state.playerId && b.endsAt===end);
+    const actor=room.players.find(p=>p.id===effect.actorId);
+    const message=actor ? actor.name+' blinded you.' : 'Your board will return shortly.';
+    if ($('#sweetBlindBy').textContent!==message) $('#sweetBlindBy').textContent=message;
+  }
+  grid.inert=remaining>0;
+  $('#sweetBlind').classList.toggle('hidden',remaining<=0);
 }
+function sweetStandings(r) {
+  const me=r.players.find(p=>p.id===state.playerId);
+  const ranks=r.players.map(p=>{
+    const self=p.id===me.id;
+    const enabled=p.online && me.blindReady && sweetBlindPending!==r.roundId;
+    const action=self?'':`<button type="button" class="blind-button" data-player="${p.id}" ${enabled?'':'disabled'}>Blind 5s</button>`;
+    return `<div class="relay-rank"><span>${escapeHtml(p.name)}${self?' (you)':p.online?'':' · offline'}</span><b>${p.score}</b>${action}</div>`;
+  }).join('');
+  const list=$('#sweetRanks');
+  if (list.renderedRanks!==ranks) { list.innerHTML=ranks; list.renderedRanks=ranks; }
+  const feed=$('#sweetBlinds');
+  const latest=r.blindEvents[0]?.id || 'empty';
+  if (feed.dataset.latest!==latest) {
+    feed.dataset.latest=latest;
+    feed.innerHTML=r.blindEvents.map(e=>`<p class="event"><b>${escapeHtml(e.actorName)}</b> blinded <strong>${escapeHtml(e.targetName)}</strong>.</p>`).join('') || '<p>No blinds yet.</p>';
+    feed.scrollTop=0;
+  }
+}
+$('#sweetRanks').addEventListener('click',async e=>{
+  const button=e.target.closest('button[data-player]'), r=state.room;
+  if (!button || button.disabled || r.status!=='playing' || r.roundEndsAt<=Date.now()) return;
+  sweetBlindPending=r.roundId;
+  sweetStandings(r);
+  try {
+    await request('/api/rooms/'+r.id+'/blind',{method:'POST',body:JSON.stringify({
+      playerToken:state.playerToken,roundId:r.roundId,targetId:button.dataset.player
+    })});
+  } catch(error) {
+    if (state.room.roundId!==r.roundId) return;
+    sweetBlindPending=null;
+    sweetStandings(state.room);
+    toast(error.message);
+  }
+});
 function drawSweetCells(cells, theme, cleared=[]) {
   const tiles=[...sweetSets[theme],['💣','Bomb'],['?','Wildcard']];
   cells.forEach((v,i)=>{
@@ -36,7 +85,7 @@ function renderSweets(r) {
   $('#sweetCollection').textContent=r.theme==='fruit'?'Fruit stand':'Candy counter';
   $('#sweetRound').textContent='Round '+r.roundNumber+' / '+r.totalRounds;
   $('#sweetScore').textContent=r.players.find(p=>p.id===state.playerId).score;
-  $('#sweetRanks').innerHTML=r.players.map(p=>'<div class="relay-rank"><span>'+escapeHtml(p.name)+(p.id===state.playerId?' (you)':'')+'</span><b>'+p.score+'</b></div>').join('');
+  sweetStandings(r);
   sweetClock(r);
   if(!sweetBusy) drawSweetCells(r.sweetBoard.cells,r.theme);
 }
@@ -46,7 +95,7 @@ function sweetDeselect() {
 }
 async function submitSweet(move) {
   const r=state.room;
-  if(sweetBusy || r.status!=='playing' || r.roundEndsAt<=Date.now()) return;
+  if(sweetBusy || $('#sweetGrid').inert || r.status!=='playing' || r.roundEndsAt<=Date.now()) return;
   sweetBusy=true; sweetDeselect();
   const current=()=>state.room?.status==='playing' && state.room.roundId===r.roundId;
   try {

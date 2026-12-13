@@ -27,7 +27,7 @@ async function connect(session) {
   await first;
   return client;
 }
-const timeout=setTimeout(()=>{console.error('Timed out waiting for room');process.exit(1);},30000);
+const timeout=setTimeout(()=>{console.error('Timed out waiting for room');process.exit(1);},60000);
 for(const gameId of ['diff','sketch','sweets','blocks']){
   const host=await post('/api/rooms',{name:'Host',gameId,totalRounds:1});
   const guest=await post('/api/join',{name:'Guest',roomId:host.room.id});
@@ -36,7 +36,7 @@ for(const gameId of ['diff','sketch','sweets','blocks']){
     assert.equal(host.room.roundDuration,300000);
     assert.equal(host.room.theme,'candy');
   }
-  assert.equal((await a.send('settings',{maxPlayers:4,roundSeconds:10,...(gameId==='sweets' && {theme:'fruit'})})).status,200);
+  assert.equal((await a.send('settings',{maxPlayers:4,roundSeconds:10,...(gameId==='sweets' && {theme:'fruit',roundSeconds:30})})).status,200);
   assert.equal((await a.send('start')).status,200);
   const roundId=a.state.roundId;
   if(gameId==='diff'){
@@ -52,9 +52,21 @@ for(const gameId of ['diff','sketch','sweets','blocks']){
     assert.equal(b.state.theme,'fruit');
     assert.deepEqual(a.state.sweetBoard,b.state.sweetBoard);
     const move={roundId,revision:0,kind:'bomb',at:a.state.sweetBoard.cells.indexOf(6)};
+    const target={targetId:guest.playerId};
+    const effect=await a.send('blind',target);
+    assert.equal(effect.status,200);
+    assert.equal((await a.send('blind',target)).status,409);
+    assert.equal((await b.send('tiles',move)).status,409);
+    assert.deepEqual(b.state.blindEvents,a.state.blindEvents);
+    const [event]=b.state.blindEvents;
+    assert.equal(event.actorName,'Host');assert.equal(event.targetName,'Guest');
+    assert.equal(effect.body.endsAt-event.at,5000);
+    assert.equal(b.state.sweetBoard.revision,0);
     assert.equal((await a.send('tiles',move)).status,200);
     assert.equal((await a.send('tiles',move)).status,409);
+    await new Promise(resolve=>setTimeout(resolve,5100));
     assert.equal((await b.send('tiles',move)).status,200);
+    assert.equal(b.state.activeBlinds.length,0);
     assert.deepEqual(a.state.sweetBoard,b.state.sweetBoard);
     assert.equal(b.state.players[0].score,b.state.players[1].score);
     assert.ok(b.state.players[0].score>0);

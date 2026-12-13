@@ -49,8 +49,9 @@ for(let seed=1;seed<200 && !cascade;seed++){
   if(res.waves.length>1){cascade=true;assert.equal(res.points,res.waves.reduce((n,w)=>n+w.award,0));}
 }
 assert.ok(cascade);
-const {room,playerId}=core.createRoom('Host',core.games.find(g=>g.id==='sweets'),1,'ABC123');
+const {room,playerId}=core.createRoom('Host',core.games.find(g=>g.id==='sweets'),2,'ABC123');
 const host=room.players.get(playerId), guest=room.players.get(core.joinRoom(room,'Guest').body.playerId);
+const observer=room.players.get(core.joinRoom(room,'Observer').body.playerId);
 assert.equal(room.roundDuration,300000);
 const settings={theme:'fruit',roundSeconds:300,maxPlayers:12};
 assert.equal(core.play(room,guest,'settings',settings).status,403);
@@ -60,10 +61,34 @@ assert.deepEqual(host.sweets,guest.sweets);
 const view=core.publicRoom(room,host.id);
 assert.equal(view.theme,'fruit');assert.equal(view.sweetBoard.rng,undefined);
 const move={kind:'bomb',at:host.sweets.cells.indexOf(BOMB),revision:0,roundId:room.roundId};
+const blind=(actor,target)=>core.play(room,actor,'blind',{roundId:room.roundId,targetId:target.id});
+assert.equal(blind(host,host).status,400);
+guest.online=false;
+assert.equal(blind(host,guest).status,409);
+guest.online=true;
+assert.equal(blind(host,guest).status,200);
+assert.equal(blind(host,observer).status,409);
+for (const p of [host,guest,observer]) {
+  const snapshot=core.publicRoom(room,p.id);
+  const [event]=snapshot.blindEvents;
+  assert.equal(event.actorName,'Host');assert.equal(event.targetName,'Guest');
+  assert.equal(snapshot.activeBlinds[0].endsAt-event.at,5000);
+  assert.equal(snapshot.players.find(p=>p.id===host.id).blindReady,false);
+}
+assert.equal(core.play(room,guest,'tiles',move).status,409);
+assert.equal(core.play(room,observer,'tiles',move).status,200);
+room.activeBlinds[0].endsAt=Date.now()-1;
+assert.equal(core.publicRoom(room,guest.id).activeBlinds.length,0);
 assert.equal(core.play(room,host,'tiles',move).status,200);
 assert.equal(guest.score,0);assert.equal(guest.sweets.revision,0);
 assert.equal(core.play(room,host,'tiles',move).status,409);
 assert.equal(core.play(room,guest,'tiles',move).status,200);
 assert.deepEqual(host.sweets,guest.sweets);assert.equal(host.score,guest.score);
+assert.equal(blind(guest,host).status,200);
+core.nextRound(room);
+assert.equal(room.activeBlinds.length,0);
+assert.equal(core.play(room,host,'blind',{roundId:move.roundId,targetId:guest.id}).status,409);
+assert.equal(blind(host,guest).status,200);
+console.log('Sweet Swap: public blind feed, target-only blocking, expiry and round reset pass.');
 room.roundEndsAt=0;assert.equal(core.play(room,guest,'tiles',{...move,revision:1}).status,409);
 console.log('Sweet Swap: fair stream, swaps, cascades, wildcards, blasts, gravity, scoring and private boards pass.');

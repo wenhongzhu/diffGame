@@ -90,11 +90,22 @@
       <div class="relay-layout">
         <div class="sweet-stage">
           <div class="sweet-counter"><strong id="sweetCollection"></strong><span>Your score <b id="sweetScore">0</b></span></div>
-          <div id="sweetGrid" role="group" aria-label="Your match-three board"></div>
+          <div class="sweet-board">
+            <div id="sweetGrid" role="group" aria-label="Your match-three board"></div>
+            <div id="sweetBlind" class="blind-overlay hidden" role="status">
+              <div class="blind-face" aria-hidden="true">🙈</div>
+              <strong>Blinded · <b id="sweetBlindTime"></b>s</strong>
+              <span id="sweetBlindBy"></span>
+            </div>
+          </div>
           <div id="sweetPicker" class="hidden"><strong>Turn this wildcard into…</strong><div id="sweetChoices"></div><button id="sweetCancel">Cancel</button></div>
           <p id="sweetNote" role="status"></p>
         </div>
         <aside class="scoreboard"><h3>Live standings</h3><div id="sweetRanks"></div>
+          <div class="blind-feed"><div class="feed-title">Blind activity</div>
+            <div class="blind-events" id="sweetBlinds" aria-live="polite"></div>
+          </div>
+          <p>Once per round, use Blind 5s to hide one opponent’s board for five seconds.</p>
           <h3>How to play</h3><p>Tap two neighbors to make a horizontal or vertical line. A swap with no match stays put.</p>
           <p>Match 3 for 3 points, 4 for 6, or 5 for 9. Each extra tile adds 3. Falling tiles can score again.</p>
           <p>💣 clears its surrounding tiles for 1 point each. Tap <b>?</b> to choose any ordinary tile.</p>
