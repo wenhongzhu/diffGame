@@ -4,9 +4,9 @@ A multiplayer game library for friends and teams. Pick Diff Party, Sketch Club, 
 
 ## Cloudflare deployment (public playtest)
 
-Public game lobby: [SocialGames](https://socialgames.playroom-club.workers.dev/).
+Public game lobby: [SocialGames](https://socialgames.playclub.workers.dev/).
 To smoke-test this deployment with two temporary players per game, run
-`npm run test:cloud -- https://socialgames.playroom-club.workers.dev` using Node.js 22.
+`npm run test:cloud -- https://socialgames.playclub.workers.dev` using Node.js 22.
 
 Use a Workers Free account and Node.js 22. From this directory:
 
