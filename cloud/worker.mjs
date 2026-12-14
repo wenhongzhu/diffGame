@@ -4,7 +4,7 @@ import engine from '../blocks.js';
 
 const codePattern = /^[A-F0-9]{6}$/;
 const error = (message, status) => Response.json({error:message}, {status});
-const actions = new Set(['start','settings','guess','blind','gift','word','stroke','piece','tiles']);
+const actions = new Set(['start','settings','guess','blind','gift','word','stroke','piece','tiles','flip','power']);
 const inputs = new Set(['left','right','rotate','down','hardDrop']);
 const hour = 3600000;
 
@@ -180,7 +180,7 @@ export class GameRoom extends DurableObject {
       this.save();
       if (msg.action==='start') await this.schedule();
     }
-    const only=msg.action==='piece' && !result.changed ? p.id : undefined;
+    const only=result.private || (msg.action==='piece' && !result.changed) ? p.id : undefined;
     this.sendState(result.status===200 ? only : p.id);
     ws.send(JSON.stringify({id:msg.id,status:result.status,body:result.body}));
   }

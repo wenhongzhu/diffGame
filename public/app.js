@@ -3,7 +3,7 @@ const state = { mode: 'create', playerId: null, playerToken: null, room: null, s
 const palette = ['#ffc843', '#55c6a9', '#ff826b', '#83b4ff', '#c895e8'];
 
 function escapeHtml(value) { return String(value).replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[c])); }
-function show(id) { ['library','landing','lobby','game','sketch','blocks','sweets','results'].forEach(name => $('#' + name).classList.toggle('hidden', name !== id)); }
+function show(id) { ['library','landing','lobby','game','sketch','blocks','sweets','memory','results'].forEach(name => $('#' + name).classList.toggle('hidden', name !== id)); }
 function toast(message) { const el = $('#toast'); el.textContent = message; el.classList.add('show'); clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => el.classList.remove('show'), 1800); }
 async function request(url, options = {}) {
   if (state.room?.transport === 'websocket' && url.startsWith('/api/rooms/')) {
@@ -52,6 +52,7 @@ function render(room) {
   else if (room.gameId === 'sketch') { show('sketch'); renderDrawing(room); }
   else if (room.gameId === 'blocks') { show('blocks'); renderRelay(room); }
   else if (room.gameId === 'sweets') { show('sweets'); renderSweets(room); }
+  else if (room.gameId === 'memory') { show('memory'); renderMemory(room); }
   else renderGame(room);
 }
 
@@ -72,6 +73,12 @@ function renderLobby(room) {
   $('#roomRounds').disabled = !isHost;
   $('#sweetThemeField').classList.toggle('hidden', room.gameId!=='sweets');
   if (room.gameId==='sweets') { $('#sweetTheme').value=room.theme; $('#sweetTheme').disabled=!isHost; }
+  $('#memorySettings').classList.toggle('hidden',room.gameId!=='memory');
+  if (room.gameId==='memory') {
+    $('#memorySettings').disabled=!isHost;
+    $('#memoryTheme').value=room.theme;
+    $('#memorySize').value=room.size;
+  }
 }
 
 $('#maxPlayersInput').addEventListener('input', event => { $('#maxPlayersValue').textContent = event.target.value; });
@@ -80,7 +87,8 @@ $('#settingsForm').addEventListener('submit', async event => {
   try {
     await request(`/api/rooms/${state.room.id}/settings`, { method:'POST', body:JSON.stringify({
       playerToken:state.playerToken, maxPlayers:Number($('#maxPlayersInput').value), roundSeconds:Number($('#roundTimeInput').value), totalRounds:$('#roomRounds').valueAsNumber,
-      ...(state.room.gameId==='sweets' && {theme:$('#sweetTheme').value})
+      ...(state.room.gameId==='sweets' && {theme:$('#sweetTheme').value}),
+      ...(state.room.gameId==='memory' && {theme:$('#memoryTheme').value,size:Number($('#memorySize').value)})
     }) });
     toast('Room settings saved');
   } catch (e) { toast(e.message); } finally { button.disabled = false; }

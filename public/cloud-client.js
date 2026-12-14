@@ -88,5 +88,6 @@ setInterval(()=>{
   }
   else if (r.gameId==='sketch') $('#sketchTimer').textContent=Math.max(0,Math.ceil((r.roundEndsAt-Date.now())/1000))+'s';
   else if (r.gameId==='sweets') sweetClock(r);
+  else if (r.gameId==='memory') return; // Memory also ticks locally for the Node adapter.
   else renderDiffClock(r);
 },150);

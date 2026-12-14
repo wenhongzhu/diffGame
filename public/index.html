@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/club.css">
   <link rel="stylesheet" href="/sweets.css">
+  <link rel="stylesheet" href="/memory.css">
 </head>
 <body>
   <div class="grain"></div>
@@ -72,6 +73,19 @@
             <label id="sweetThemeField" class="hidden">Tile collection
               <select id="sweetTheme"><option value="candy">Candy counter</option><option value="fruit">Fruit stand</option></select>
             </label>
+            <fieldset id="memorySettings" class="hidden">
+              <label>Card theme
+                <select id="memoryTheme">
+                  <option value="animals">Animals</option><option value="fruit">Fruit &amp; vegetables</option>
+                  <option value="flags">Flags</option><option value="food">Food</option><option value="faces">Faces</option>
+                </select>
+              </label>
+              <label>Board size
+                <select id="memorySize">
+                  <option value="4">4 × 4 · 8 pairs</option><option value="6" selected>6 × 6 · 18 pairs</option><option value="8">8 × 8 · 32 pairs</option>
+                </select>
+              </label>
+            </fieldset>
             <button class="save-settings host-only" type="submit">Save settings</button>
           </form>
         </div>
@@ -85,6 +99,41 @@
       <div class="eyebrow" id="matchSummary"></div><h2>Final standings</h2>
       <ol id="finalScores"></ol><a class="outline" href="/">Back to game library</a>
     </div></section>
+    <section id="memory" class="game hidden">
+      <div class="game-head"><div><div id="memoryRound" class="eyebrow"></div><h2>Memory Rush</h2></div><strong class="timer" id="memoryClock"></strong></div>
+      <div class="memory-layout">
+        <div class="memory-stage">
+          <div class="memory-stats"><strong id="memoryDeck"></strong><span id="memoryPairs"></span><b id="memoryPoints"></b></div>
+          <div class="memory-table">
+            <div id="memoryGrid" role="group" aria-label="Your memory cards"></div>
+            <div id="memoryCover" class="hidden" role="status"></div>
+          </div>
+          <div id="memoryHint" role="status"></div>
+          <div class="memory-tools">
+            <button data-power="peek">👁 Peek <small>2s</small></button>
+            <button data-power="double">✦ Double Score <small>10s</small></button>
+          </div>
+        </div>
+        <aside class="scoreboard">
+          <h3>Live standings</h3><div id="memoryRanks"></div>
+          <div id="memoryRivals">
+            <label for="memoryTarget">Choose an opponent</label>
+            <select id="memoryTarget"></select>
+            <div class="memory-tools">
+              <button data-power="blind">Blind 5s</button>
+              <button data-power="shuffle">Shuffle</button>
+              <button data-power="freeze">Freeze 3s</button>
+            </div>
+          </div>
+          <h3>Activity</h3><div id="memoryFeed" aria-live="polite"></div>
+          <details><summary>How to play</summary>
+            <p>Pick two cards. A pair earns 100 points. Clear the board for a fresh deal. Highest score wins.</p>
+            <p>Each power works once per round. Peek reveals your cards for 2s. Double Score gives 200 points per pair for 10s.</p>
+            <p>Blind hides a rival’s board for 5s. Shuffle moves four remaining cards. Freeze stops them flipping for 3s but leaves the board visible.</p>
+          </details>
+        </aside>
+      </div>
+    </section>
     <section id="sweets" class="game hidden">
       <div class="game-head"><div><div class="eyebrow" id="sweetRound"></div><h2>Sweet Swap</h2></div><strong class="timer" id="sweetClock"></strong></div>
       <div class="relay-layout">
@@ -161,5 +210,6 @@
   <script src="/app.js"></script>
   <script src="/relay.js"></script>
   <script src="/sweets.js"></script>
+  <script src="/memory.js"></script>
 </body>
 </html>

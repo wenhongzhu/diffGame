@@ -34,5 +34,15 @@
     "category": "Match three",
     "description": "Candy counter or fruit stand? Swap neighbors, pop bombs, and string together cascades on your own board.",
     "players": "1–20 players"
+  },
+  {
+    "id": "memory",
+    "defaultRounds": 1,
+    "defaultRoundSeconds": 120,
+    "icon": "✦",
+    "name": "Memory Rush",
+    "category": "Memory",
+    "description": "Flip cards, find pairs, and race your friends. Take a peek or shuffle a rival’s cards before they beat you to it.",
+    "players": "1–20 players"
   }
 ]

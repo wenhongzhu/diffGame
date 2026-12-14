@@ -1,6 +1,6 @@
 # SocialGames
 
-A multiplayer game library for friends and teams. Pick Diff Party, Sketch Club, Block Relay, or Sweet Swap to host, or join a room using its six-character code.
+A multiplayer game library for friends and teams. Pick a game to host, or join a room using its six-character code.
 
 ## Cloudflare deployment (public playtest)
 
@@ -14,7 +14,7 @@ Use a Workers Free account and Node.js 22. From this directory:
 npx wrangler@4.173.1 dev --local
 ```
 
-Open <http://localhost:8787>. With this server running, use `npm run test:cloud` in another terminal to exercise all four games with two players.
+Open <http://localhost:8787>. With this server running, use `npm run test:cloud` in another terminal to exercise every game with two players.
 
 To publish, select your own Free account during authorization, then deploy:
 
@@ -51,6 +51,8 @@ npm test
 - In Diff Party, each difference is worth one point per player. Each player may blind one opponent for five seconds per round.
 - Sketch Club requires at least two players. Each correct guess earns one point per round. The artist rotates when the timer runs out.
 - Settings lock once the game begins.
+- [Memory Rush](https://socialgames.playclub.workers.dev/?game=memory) defaults to one two-minute round. Choose Animals, Fruit, Flags, Food or Faces on a 4×4, 6×6 (default) or 8×8 board. Find pairs for 100 points each. Everyone plays independently through the same sequence of shuffled boards until time runs out.
+- Each Memory Rush power is available once per player per round. Peek reveals your cards for two seconds; Double Score lasts ten seconds. Target a rival with Blind (five seconds), Freeze (three seconds) or Shuffle (swaps four unmatched cards).
 - Sweet Swap defaults to one five-minute round. The host chooses Candy or Fruit before play. Everyone receives the same 8×8 starting board and refill sequence, but plays independently. Swap adjacent ordinary tiles to make lines of three or more; unsuccessful swaps leave the board unchanged. A line of length N earns 3 × (N − 2) points. Crossing lines score separately, shared tiles disappear once, and gravity can trigger more scoring waves.
 - Tap a bomb to clear its 3×3 neighborhood (one point per surrounding tile, no points for the bomb). Tap a wildcard (?) and pick any ordinary type; it stays that type even if it does not immediately score. A dead board receives a rescue bomb without consuming a refill.
 - In Sweet Swap, use **Blind 5s** beside an online opponent once per round. Their board is hidden and tile moves are paused for five seconds. The clock keeps running and everyone sees who blinded whom in Blind activity.

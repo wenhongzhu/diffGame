@@ -7,6 +7,7 @@ const MAX_ROUND_SECONDS = 120;
 const BLIND_MS = 5_000;
 const blocks = require('./blocks');
 const sweets = require('./sweets');
+const memory = require('./memory');
 const games = require('./public/games.json');
 const prompts = ['rainbow', 'bicycle', 'cactus', 'penguin', 'guitar', 'umbrella', 'rocket', 'volcano', 'jellyfish', 'teapot', 'lighthouse', 'snowman'];
 
@@ -32,6 +33,10 @@ function publicRoom(room, viewerId) {
   return {
     id: room.id,
     gameId: room.gameId,
+    ...(room.gameId==='memory' && {theme:room.theme,size:room.size,serverAt:Date.now()}),
+    ...(room.gameId==='memory' && room.status==='playing' && room.players.has(viewerId) && {
+      memory:memory.view(room,room.players.get(viewerId)), memoryEvents:room.memoryEvents
+    }),
     ...(room.gameId === 'sweets' && {theme:room.theme}),
     ...(room.gameId === 'sweets' && room.status === 'playing' && room.players.has(viewerId) && {
       sweetBoard: {cells:room.players.get(viewerId).sweets.cells, revision:room.players.get(viewerId).sweets.revision}
@@ -59,6 +64,7 @@ function publicRoom(room, viewerId) {
     players: [...room.players.values()].map(p => ({
       id: p.id, name: p.name, score: p.score, roundScore: p.found.size,
       online: p.online, blindReady: !p.blindUsed,
+      ...(p.memory && {pairs:p.memory.pairs}),
       ...(p.board && {playing: !!p.board.active, incoming: !!p.board.pending})
     })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
   };
@@ -80,6 +86,7 @@ function nextRound(room) {
     return;
   }
   room.roundNumber += 1;
+  if (room.gameId==='memory') memory.startRound(room);
   if (room.gameId === 'sweets') {
     const seed=crypto.randomBytes(4).readUInt32LE();
     for (const player of room.players.values()) player.sweets=sweets.newBoard(seed);
@@ -113,6 +120,7 @@ function createRoom(name, game, totalRounds, roomId, defaultDuration = 30000) {
   const room = {
     id: roomId, gameId:game.id, hostId: playerId, status: 'waiting', players: new Map(), clients: new Map(),
     ...(game.id === 'sweets' && {theme:'candy'}),
+    ...(game.id === 'memory' && {theme:'animals',size:6}),
     totalRounds, levelIndex: -1, roundNumber: 0, roundId: null, roundEndsAt: null, createdAt: Date.now(),
     maxPlayers: DEFAULT_MAX_PLAYERS, roundDuration: game.defaultRoundSeconds ? game.defaultRoundSeconds * 1000 : defaultDuration, activeBlinds: [], blindEvents: []
   };
@@ -169,6 +177,11 @@ function play(room, player, action, body) {
     }
     const totalRounds = body.totalRounds === undefined ? room.totalRounds : body.totalRounds;
     if (!validRounds(totalRounds)) return reply(400, {error: `Choose 1–${maxRounds} rounds`});
+    if (room.gameId==='memory') {
+      const {theme=room.theme,size=room.size}=body;
+      if (!memory.themes.includes(theme) || !memory.sizes.includes(size)) return reply(400,{error:'Choose a valid theme and board size.'});
+      room.theme=theme; room.size=size;
+    }
     if (room.gameId==='sweets' && body.theme!==undefined) {
       if (!['candy','fruit'].includes(body.theme)) return reply(400,{error:'Choose Candy or Fruit.'});
       room.theme=body.theme;
@@ -178,6 +191,11 @@ function play(room, player, action, body) {
     return reply(200, { ok: true, room: publicRoom(room) });
   }
   if (room.status !== 'playing' || body.roundId !== room.roundId || Date.now() >= room.roundEndsAt) return reply(409, { error: 'This round has already ended' });
+  if (room.gameId==='memory') {
+    const result=memory.play(room,player,action,body);
+    if (result.status===200) broadcast(room,result.private ? player.id : undefined);
+    return result;
+  }
   if (room.gameId==='sweets') {
     if (action==='blind') return useBlind(room,player,body);
     if (action!=='tiles') return reply(400,{error:'Choose a Sweet Swap action.'});

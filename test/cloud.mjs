@@ -28,18 +28,41 @@ async function connect(session) {
   return client;
 }
 const timeout=setTimeout(()=>{console.error('Timed out waiting for room');process.exit(1);},60000);
-for(const gameId of ['diff','sketch','sweets','blocks']){
+for(const gameId of ['memory','diff','sketch','sweets','blocks']){
   const host=await post('/api/rooms',{name:'Host',gameId,totalRounds:1});
   const guest=await post('/api/join',{name:'Guest',roomId:host.room.id});
   const a=await connect(host), b=await connect(guest);
+  if(gameId==='memory') {
+    assert.equal(host.room.roundDuration,120000);
+    assert.equal(host.room.size,6);
+  }
   if(gameId==='sweets') {
     assert.equal(host.room.roundDuration,300000);
     assert.equal(host.room.theme,'candy');
   }
-  assert.equal((await a.send('settings',{maxPlayers:4,roundSeconds:10,...(gameId==='sweets' && {theme:'fruit',roundSeconds:30})})).status,200);
+  assert.equal((await a.send('settings',{maxPlayers:4,roundSeconds:10,...(gameId==='sweets' && {theme:'fruit',roundSeconds:30}),...(gameId==='memory' && {theme:'flags',size:4,roundSeconds:30})})).status,200);
   assert.equal((await a.send('start')).status,200);
   const roundId=a.state.roundId;
-  if(gameId==='diff'){
+  if(gameId==='memory'){
+    assert.equal(a.state.size,4);
+    assert.ok(a.state.memory.cards.every(v=>v===null));
+    assert.equal((await a.send('power',{kind:'peek'})).status,200);
+    const faces=a.state.memory.cards;
+    assert.ok(faces.every(Number.isInteger));
+    assert.equal((await b.send('power',{roundId,kind:'peek'})).status,200);
+    assert.deepEqual(b.state.memory.cards,faces);
+    assert.equal((await a.send('power',{kind:'double'})).status,200);
+    assert.equal((await a.send('flip',{at:0,revision:0})).status,200);
+    assert.equal((await a.send('flip',{at:faces.lastIndexOf(faces[0]),revision:1})).body.points,200);
+    for(const kind of ['shuffle','freeze','blind']) {
+      const body={targetId:guest.playerId,kind};
+      assert.equal((await a.send('power',body)).status,200);
+      assert.equal((await a.send('power',body)).status,409);
+    }
+    assert.equal((await b.send('flip',{at:0,revision:1})).status,409);
+    assert.equal(b.state.memoryEvents.length,6);
+    assert.equal(b.state.players[0].score,200);
+  }else if(gameId==='diff'){
     assert.equal((await a.send('guess',{x:17,y:24})).body.hit,true);
   }else if(gameId==='sketch'){
     assert.ok(a.state.drawing.word);
